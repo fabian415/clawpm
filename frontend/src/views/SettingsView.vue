@@ -199,6 +199,15 @@
                     <span class="block text-xs text-slate-400 mt-0.5">這類模型不接受舊式 max_tokens 參數，勾選後會改用 max_completion_tokens，否則呼叫會被直接拒絕、完全沒有回應</span>
                   </span>
                 </label>
+                <div>
+                  <label class="block text-sm font-medium mb-1">API 類型</label>
+                  <select v-model="newApiType"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="openai-completions">Chat Completions（/chat/completions，一般相容端點）</option>
+                    <option value="openai-responses">Responses（/responses，新一代 GPT 推理模型）</option>
+                  </select>
+                  <p class="text-xs text-slate-400 mt-1">Azure Foundry 的 gpt-6 等推理模型在 Chat Completions 不允許工具搭配推理，會回 400，請選 Responses</p>
+                </div>
               </div>
 
               <p v-if="llmUpdateError" class="text-sm text-red-500">{{ llmUpdateError }}</p>
@@ -346,6 +355,7 @@ const reasoningEffortOptions = [
 const newApiKey = ref('')
 const newModelId = ref('')
 const newIsReasoningModel = ref(false)
+const newApiType = ref('openai-completions')
 const showNewKey = ref(false)
 const isUpdatingLlm = ref(false)
 const llmUpdateError = ref('')
@@ -376,6 +386,7 @@ async function applyLlmUpdate() {
     body.apiKey = newApiKey.value.trim()
     body.modelId = newModelId.value.trim()
     body.isReasoningModel = newIsReasoningModel.value
+    body.apiType = newApiType.value
   } else {
     llmUpdateError.value = '請選擇 Provider'; return
   }

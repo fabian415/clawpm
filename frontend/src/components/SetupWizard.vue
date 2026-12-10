@@ -197,6 +197,15 @@
                   <span class="block text-xs text-slate-400 mt-0.5">這類模型不接受舊式 max_tokens 參數，勾選後會改用 max_completion_tokens，否則呼叫會被直接拒絕、完全沒有回應</span>
                 </span>
               </label>
+              <div>
+                <label class="block text-sm font-medium mb-1">API 類型</label>
+                <select v-model="customApiType"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="openai-completions">Chat Completions（/chat/completions，一般相容端點）</option>
+                  <option value="openai-responses">Responses（/responses，新一代 GPT 推理模型）</option>
+                </select>
+                <p class="text-xs text-slate-400 mt-1">Azure Foundry 的 gpt-6 等推理模型在 Chat Completions 不允許工具搭配推理，會回 400，請選 Responses</p>
+              </div>
             </div>
           </div>
 
@@ -532,6 +541,7 @@ const geminiApiKey = ref('')
 const customBaseUrl = ref('')
 const customApiKey = ref('')
 const customIsReasoningModel = ref(false)
+const customApiType = ref('openai-completions')
 const azureEndpoint = ref('')
 const azureApiKey = ref('')
 const azureDeploymentName = ref('')
@@ -756,6 +766,7 @@ async function startContainerSetup() {
     body.apiKey = customApiKey.value
     body.modelId = effectiveModel.value
     body.isReasoningModel = customIsReasoningModel.value
+    body.apiType = customApiType.value
   }
 
   // Track progress by counting log events
