@@ -5048,6 +5048,10 @@ function buildOpenClawConfig(gatewayToken, llmConfig, { hostPort } = {}) {
   }
 
   const { baseUrl, apiKey, modelId, isReasoningModel } = llmConfig
+  // 'openai-responses'：走 /v1/responses。新一代 GPT（如 Azure Foundry 上的 gpt-6.2-sol）在
+  // /v1/chat/completions 不允許同時帶 function tools 與 reasoning_effort（400），而 OpenClaw
+  // 每次都會帶工具，只能改走 Responses API。預設維持 openai-completions 以相容既有設定。
+  const apiType = llmConfig.apiType === 'openai-responses' ? 'openai-responses' : 'openai-completions'
   const modelRef = `custom/${modelId}`
   return {
     agents: {
@@ -5064,7 +5068,7 @@ function buildOpenClawConfig(gatewayToken, llmConfig, { hostPort } = {}) {
         custom: {
           baseUrl,
           apiKey: apiKey || 'dummy-key',
-          api: 'openai-completions',
+          api: apiType,
           // Replaces the legacy agents.defaults.llm.idleTimeoutSeconds (removed in 2026.6.8).
           // Without this the gateway falls back to a 120s idle timeout, which slower
           // custom/Azure-hosted models can exceed.
@@ -5168,7 +5172,7 @@ app.get('/api/provision/check-userid/:userId', requireAuth, requireAdmin, async 
 })
 
 app.post('/api/provision', requireAuth, requireAdmin, async (req, res) => {
-  const { userId, provider, geminiApiKey, baseUrl, apiKey, modelId, isReasoningModel, azureEndpoint, azureApiKey, azureDeploymentName, azureReasoningEffort } = req.body ?? {}
+  const { userId, provider, geminiApiKey, baseUrl, apiKey, modelId, isReasoningModel, apiType, azureEndpoint, azureApiKey, azureDeploymentName, azureReasoningEffort } = req.body ?? {}
 
   if (!userId || !/^[\w-]+$/.test(userId)) {
     return res.status(400).json({ error: '無效的 userId' })
@@ -5217,7 +5221,7 @@ app.post('/api/provision', requireAuth, requireAdmin, async (req, res) => {
           apiKey: 'dummy-key',
           modelId: azureDeploymentName,
         }
-      : { provider: 'custom', baseUrl, apiKey, modelId, isReasoningModel: !!isReasoningModel }
+      : { provider: 'custom', baseUrl, apiKey, modelId, isReasoningModel: !!isReasoningModel, apiType }
 
   try {
     // 1. Allocate ports
@@ -5391,7 +5395,7 @@ app.get('/api/container/config', requireAuth, async (req, res) => {
 // Update LLM config in openclaw.json and restart the container to apply it.
 app.post('/api/container/update-llm', requireAuth, requireAdmin, async (req, res) => {
   const userId = await getProvisionUserId(req.user.userId)
-  const { provider, geminiApiKey, baseUrl, apiKey, modelId, isReasoningModel, azureEndpoint, azureApiKey, azureDeploymentName, azureReasoningEffort } = req.body ?? {}
+  const { provider, geminiApiKey, baseUrl, apiKey, modelId, isReasoningModel, apiType, azureEndpoint, azureApiKey, azureDeploymentName, azureReasoningEffort } = req.body ?? {}
 
   if (!provider || !['gemini', 'custom', 'azure'].includes(provider)) {
     return res.status(400).json({ error: '無效的 provider' })
@@ -5433,7 +5437,7 @@ app.post('/api/container/update-llm', requireAuth, requireAdmin, async (req, res
           apiKey: 'dummy-key',
           modelId: azureDeploymentName,
         }
-      : { provider: 'custom', baseUrl, apiKey, modelId, isReasoningModel: !!isReasoningModel }
+      : { provider: 'custom', baseUrl, apiKey, modelId, isReasoningModel: !!isReasoningModel, apiType }
 
   try {
     const cfg = buildOpenClawConfig(gatewayToken, llmConfig, { hostPort })
